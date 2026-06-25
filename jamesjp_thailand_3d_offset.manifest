@@ -1,0 +1,14 @@
+{
+    "autodeskProduct": "Fusion360",
+    "type": "addin",
+    "id": "0a1c9cab-df45-4ba0-bd97-cdd0f072c0a8",
+    "author": "jamesjp thailand",
+    "description": {
+        "": "3D Offset - select one or more lines, curves, sketch curves, 3D sketch curves or BRep edges and create a 3D offset copy of each. The offset direction is solved automatically; no plane selection is ever required, even for a single straight line or for 3D sketch geometry that is not on the sketch plane."
+    },
+    "version": "1.0.0",
+    "runOnStartup": true,
+    "supportedOS": "windows|mac",
+    "editEnabled": true,
+    "iconFilename": "AddInIcon.svg"
+}
