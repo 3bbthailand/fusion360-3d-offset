@@ -333,4 +333,6 @@ is wrapped in `try/except`).
 
 ## License
 
-Released under the [MIT License](LICENSE) — free to use, modify, and share.
+Copyright © 2026 jamesjp thailand. **All rights reserved.** See [LICENSE](LICENSE).
+This software may not be used, copied, modified, or distributed without express
+prior written permission. Viewing this repository grants no license to it.
