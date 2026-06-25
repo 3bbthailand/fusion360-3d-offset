@@ -49,7 +49,14 @@ jamesjp_thailand_3d_offset/
 
 ## Installation
 
-### Option A — copy into the Fusion add-ins folder
+### Option A — run `install.bat` (Windows, easiest)
+
+Double-click **`install.bat`**. It copies the add-in into your Fusion **AddIns**
+folder for the current user (no admin rights needed), then tells you to **Run** it
+from Fusion's Add-Ins dialog. Portable: copy this whole folder to any PC / user
+and run it there. `uninstall.bat` removes it (with a confirmation).
+
+### Option B — copy into the Fusion add-ins folder
 
 1. Copy the whole `jamesjp_thailand_3d_offset` folder into your Fusion 360
    **Add-Ins** folder:
@@ -65,7 +72,7 @@ jamesjp_thailand_3d_offset/
 > The folder name, the `.manifest` file name, and the `.py` file name must all
 > match (`jamesjp_thailand_3d_offset`). Keep them together.
 
-### Option B — load from anywhere
+### Option C — load from anywhere
 
 In **Scripts and Add-Ins → Add-Ins**, click the green **+** and browse to the
 `jamesjp_thailand_3d_offset` folder, then **Run**.
@@ -94,10 +101,9 @@ panel). You can also find it by name with the **Search** (`S`) shortcut.
    - any selectable sketch curve / edge that the Fusion API can evaluate
 3. Set the **Offset Distance** (default **1 mm**).
 4. Optionally tick **Flip Direction** to offset to the other side.
-5. Choose **Sampling Quality**:
-   - **Low** = 16 points
-   - **Medium** = 48 points (default)
-   - **High** = 128 points
+5. Set **Sampling Quality** — the number of points sampled along curved / spline
+   offsets (type any value, **4–2000**, default **48**). Arcs and circles are
+   offset exactly and ignore this value.
 6. A live **preview** updates as you change distance, flip, or quality.
 7. Click **OK**. A new sketch named **“jamesjp thailand - 3D Offset Result”** is
    created containing the offset geometry.
@@ -201,48 +207,49 @@ select a plane and never fails just because you selected a single line.
 - Each sample is offset along its local frame normal, and a **3D fitted spline**
   is created through the offset points.
 
-### Arcs & circles — true concentric offset (same centre, new radius)
+### Arcs & circles — true concentric offset (its own centre point, dimensionable as R)
 
 A curve that has a **radius** (an arc or a full circle) is **not** point-sampled
 and rebuilt as a spline — that would only *approximate* the offset. Instead it is
-offset as a **true concentric** arc/circle:
+offset as a **true concentric** arc/circle, **so you can dimension it as a radius
+(R)** with the Dimension tool, not a linear distance:
 
-- The **original centre and plane are kept**; only the radius changes:
-  `newR = R + distance` (tick **Flip Direction** for `R − distance`, the smaller
-  side). An inward offset that would collapse the curve (`newR ≤ 0`) is reported
-  instead of producing junk.
-- An **arc** keeps its angular sweep — its endpoints simply move radially to the
-  new radius; it is rebuilt as a genuine arc (through three radially-scaled
-  points, so there is no sweep-direction ambiguity).
-- The result is drawn on the **source sketch's own plane**, so it stays a real
-  arc/circle (not a spline) and lands in the correct place.
-- This applies to arcs/circles that lie in their sketch's plane. A circle/arc
-  that is tilted off its sketch's base plane, or a **BRep circular edge** (no
-  parent sketch), still gets a faithful **spline** offset via the curve path
-  below.
+- Only the radius changes: `newR = R + distance` (tick **Flip Direction** for
+  `R − distance`, the smaller side). An inward offset that would collapse the
+  curve (`newR ≤ 0`) is reported instead of producing junk.
+- The result gets its **own new centre point** at the original centre (an
+  independent copy — moving one centre does not move the other). An **arc** keeps
+  its angular sweep, rebuilt as a genuine arc from the evaluated mid point (no
+  sweep-direction ambiguity); a **circle** is rebuilt with `addByCenterRadius`.
+- It is drawn on the curve's **own plane**: an in-plane arc/circle goes straight
+  into its parent sketch; a **tilted / 3D-sketch** arc/circle is hosted on a
+  **construction plane** built on its own plane (for a circle, two helper points
+  on it give the plane its three points). Either way the result is a real
+  arc/circle, never a spline.
+- Only a **BRep circular edge** (no parent sketch) or an exact-semicircle tilted
+  arc (whose three plane points are collinear) falls back to a spline offset.
 
-### Connected multi-line offset (chains & loops)
+### Connected profiles — lines **and** arcs (chains & loops)
 
-When you select **two or more straight lines that join end-to-end** (in any
-order) and they lie in a **common plane**, they are offset as **one connected
-polyline**, just like a normal offset — not as loose, disconnected parallel
-copies:
+When you select **two or more curves that join end-to-end** (in any order) and
+lie in a **common plane**, they are offset as **one connected profile**, just
+like a normal offset — not as loose, disconnected parallel copies. This works for
+pure straight-line chains **and** for mixed **line + arc** profiles (slots,
+filleted corners, rounded rectangles), in any orientation including tilted / 3D:
 
 - The selected segments are welded by their shared endpoints into a single
   ordered chain (or closed loop). If they don't form one simple chain — they're
-  disconnected, branch at a T-junction, or include a non-line — the tool falls
-  back to offsetting each entity independently.
-- The chain's **common plane** is recovered by best fit and its coplanarity is
-  verified. Two joined non-parallel segments always define a plane; a genuinely
-  **non-coplanar 3D zig-zag** has no single offset plane (the offset lines become
-  skew and never meet), so it also falls back to independent offsetting.
-- Each segment is offset within the plane, and each shared corner is the
-  **intersection (mitre) of the two adjacent offset lines** — so acute corners
-  correctly run past the nominal distance, exactly like a CAD offset. Open ends
-  are offset perpendicularly.
-- The result lines are created **sharing their corner points**, so the offset is
-  truly joined (dragging a corner moves both adjacent segments).
-- **Flip Direction** switches the whole chain to the other side (inner ↔ outer
+  disconnected, branch at a T-junction, or aren't coplanar — the tool falls back
+  to offsetting each entity independently.
+- Every segment is offset to the **same side** within the common plane (lines
+  shift perpendicular; arcs change radius by travel sense), then each junction is
+  **trimmed to the intersection of its two adjacent offset curves** (line↔line,
+  line↔arc, arc↔arc) — so corners mitre and tangent joins stay smooth, exactly
+  like a CAD offset.
+- A mixed profile is drawn on its **own plane** (a construction plane), each piece
+  at its exact coordinates, then touching endpoints are **welded with coincidence
+  constraints** so the result is a genuinely joined chain / loop.
+- **Flip Direction** switches the whole profile to the other side (inner ↔ outer
   for a closed loop).
 
 ---
@@ -270,27 +277,23 @@ copies:
 
 ## Limitations
 
-- **Fusion sketches are plane-based.** The result is created in one sketch on the
-  root component's XY plane; world points are converted into that sketch's local
-  space with `Sketch.modelToSketchSpace`, preserving 3D (out-of-plane) shape via
-  fitted splines. There is no separate "3D sketch" object type in the Fusion API
-  — a sketch simply becomes 3D-capable when it contains out-of-plane geometry.
-- The offset is a **discretised** offset: planar and non-planar curves are
-  sampled, offset point-by-point, and refitted with a spline. Higher sampling
-  quality gives a more faithful result at the cost of more points.
-- For **closed** curves (full circles, closed splines), closure of the resulting
-  spline is attempted on a best-effort basis; in rare cases the result may be a
-  very-nearly-closed open spline.
-- A planar-curve offset is a **point offset**, not a CAD "true offset with
-  trimming". Self-intersections that can occur when offsetting concave curves
-  inward by a large distance are not automatically trimmed.
-- You can select **one or more** curves/edges. Joined coplanar **straight lines**
-  are offset as one **connected, mitred** chain/loop (see *Connected multi-line
-  offset* above). Other selections — curves, disconnected lines, or non-coplanar
-  chains — are offset **independently**, each into the same result sketch.
-- Connected chaining/mitring currently applies to **straight lines** only. Chains
-  that mix arcs/splines are offset per-entity (each piece on its own), not joined
-  into one continuous trimmed loop.
+- **Fusion sketches are plane-based.** Free-form (spline) results are created in a
+  sketch on the root XY plane, with world points converted via
+  `Sketch.modelToSketchSpace` (out-of-plane Z preserved, so the curve stays 3D).
+  True concentric arcs/circles and connected profiles are instead drawn on the
+  curve's **own plane** (its parent sketch, or a construction plane for tilted /
+  3D geometry).
+- Free-form planar and non-planar curves use a **discretised** offset: sampled,
+  offset point-by-point, and refitted with a spline. Higher Sampling Quality gives
+  a more faithful result at the cost of more points. (Arcs, circles, and connected
+  line/arc profiles are exact and do not depend on it.)
+- A spline (point) offset is not a CAD "true offset with trimming": self-
+  intersections from offsetting a concave free-form curve inward by a large
+  distance are not auto-trimmed. Connected line/arc **profiles** *are* trimmed at
+  their junctions.
+- Connected offsetting needs a **single coplanar chain/loop**. Disconnected
+  selections, T-junctions, or genuinely non-coplanar chains are offset
+  **independently**, each into the shared result sketch.
 
 ---
 
@@ -327,3 +330,7 @@ is wrapped in `try/except`).
 ## Author
 
 **jamesjp thailand** — 3D Offset add-in for Autodesk Fusion 360.
+
+## License
+
+Released under the [MIT License](LICENSE) — free to use, modify, and share.

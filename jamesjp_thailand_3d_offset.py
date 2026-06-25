@@ -711,19 +711,6 @@ def _try_connected_profile_offset(entities, distance, flip):
     if max_dev > max(diag * 1e-3, 1e-5):
         return None  # not a single coplanar profile
 
-    _log('profile SRC normal=({:.4f},{:.4f},{:.4f}) dist={:.4f} flip={} closed={}'.format(
-        normal.x, normal.y, normal.z, distance, flip, is_closed))
-    for i, s in enumerate(ordered):
-        if s['type'] == 'line':
-            _log('  src#{} line a=({:.4f},{:.4f},{:.4f}) b=({:.4f},{:.4f},{:.4f})'.format(
-                i, s['a'].x, s['a'].y, s['a'].z, s['b'].x, s['b'].y, s['b'].z))
-        else:
-            _log('  src#{} arc  a=({:.4f},{:.4f},{:.4f}) b=({:.4f},{:.4f},{:.4f}) '
-                 'c=({:.4f},{:.4f},{:.4f}) r={:.4f} mid=({:.4f},{:.4f},{:.4f})'.format(
-                     i, s['a'].x, s['a'].y, s['a'].z, s['b'].x, s['b'].y, s['b'].z,
-                     s['center'].x, s['center'].y, s['center'].z, s['radius'],
-                     s['mid'].x, s['mid'].y, s['mid'].z))
-
     result = offset_core.offset_connected_profile(ordered, is_closed, normal, distance, flip)
     if result is None:
         return None  # an inward offset would collapse an arc
@@ -816,13 +803,9 @@ def _draw_connected_prims(sketch, prims, info):
     constraints = sketch.geometricConstraints
 
     drawn = []   # per prim: (point_at_a, point_at_b) | None
-    for idx, o in enumerate(prims):
+    for o in prims:
         a_s = sketch.modelToSketchSpace(o['a'])
         b_s = sketch.modelToSketchSpace(o['b'])
-        _log('profile prim #{i}: {t} a=({ax:.3f},{ay:.3f},{az:.3f}) '
-             'b=({bx:.3f},{by:.3f},{bz:.3f})'.format(
-                 i=idx, t=o['type'], ax=o['a'].x, ay=o['a'].y, az=o['a'].z,
-                 bx=o['b'].x, by=o['b'].y, bz=o['b'].z))
         if o['type'] == 'line':
             curve = lines.addByTwoPoints(a_s, b_s)
         else:  # arc - through start, mid, end (unambiguous; the mid pins the sweep)
